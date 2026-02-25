@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
@@ -36,6 +37,9 @@ class MockLocationService : Service() {
         const val EXTRA_LONGITUDE = "extra_longitude"
         const val EXTRA_NAME = "extra_name"
         private const val UPDATE_INTERVAL_MS = 1000L
+
+        /** Emits Unit whenever mock location is denied (app not set in Developer Options). */
+        val permissionDeniedEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     }
 
     override fun onCreate() {
@@ -53,7 +57,13 @@ class MockLocationService : Service() {
 
         mockJob?.cancel()
         mockJob = serviceScope.launch {
-            setupTestProvider()
+            try {
+                setupTestProvider()
+            } catch (e: SecurityException) {
+                permissionDeniedEvent.tryEmit(Unit)
+                stopSelf()
+                return@launch
+            }
             while (isActive) {
                 pushMockLocation(latitude, longitude)
                 delay(UPDATE_INTERVAL_MS)
@@ -114,6 +124,7 @@ class MockLocationService : Service() {
         try {
             locationManager.setTestProviderLocation(LocationManager.GPS_PROVIDER, mockLocation)
         } catch (e: SecurityException) {
+            permissionDeniedEvent.tryEmit(Unit)
             stopSelf()
         }
     }

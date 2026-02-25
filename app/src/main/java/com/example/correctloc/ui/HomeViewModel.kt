@@ -39,6 +39,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiMessage = MutableStateFlow<String?>(null)
     val uiMessage: StateFlow<String?> = _uiMessage.asStateFlow()
 
+    private val _devOptionsRequired = MutableStateFlow(false)
+    val devOptionsRequired: StateFlow<Boolean> = _devOptionsRequired.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            MockLocationService.permissionDeniedEvent.collect {
+                _isMocking.value = false
+                _devOptionsRequired.value = true
+            }
+        }
+    }
+
     fun selectLocation(location: SavedLocation) {
         _selectedLocation.value = location
     }
@@ -106,5 +118,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearMessage() {
         _uiMessage.value = null
+    }
+
+    fun dismissDevOptionsDialog() {
+        _devOptionsRequired.value = false
     }
 }

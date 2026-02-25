@@ -64,6 +64,7 @@ fun HomeScreen(
     val selectedLocation by viewModel.selectedLocation.collectAsStateWithLifecycle()
     val isMocking by viewModel.isMocking.collectAsStateWithLifecycle()
     val uiMessage by viewModel.uiMessage.collectAsStateWithLifecycle()
+    val devOptionsRequired by viewModel.devOptionsRequired.collectAsStateWithLifecycle()
 
     val locationPermissionState = rememberMultiplePermissionsState(
         permissions = listOf(
@@ -209,6 +210,10 @@ fun HomeScreen(
             }
         )
     }
+
+    if (devOptionsRequired) {
+        DeveloperOptionsDialog(onDismiss = { viewModel.dismissDevOptionsDialog() })
+    }
 }
 
 @Composable
@@ -347,6 +352,29 @@ private fun AddLocationDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+private fun DeveloperOptionsDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Developer Options Required") },
+        text = {
+            Text(
+                "This app needs to be set as the Mock Location App.\n\n" +
+                "Steps:\n" +
+                "1. Open Settings → About Phone\n" +
+                "2. Tap Build Number 7 times to enable Developer Options\n" +
+                "3. Go to Settings → Developer Options\n" +
+                "4. Tap \"Select mock location app\"\n" +
+                "5. Choose CorrectLoc\n\n" +
+                "Then come back and try activating again."
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Got it") }
         }
     )
 }
